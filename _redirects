@@ -1,0 +1,4 @@
+# Cloudflare Pages 重定向规则
+
+# 将所有路由指向index.html以支持SPA
+/* /index.html 200
