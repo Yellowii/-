@@ -1,0 +1,146 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>主播碎碎念</title>
+    <link rel="icon" type="image/x-icon" href="./favicon.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* 复用主站的样式变量和基础设置 */
+        :root {
+            --primary-color: #FF6B8B;
+            --secondary-color: #6C63FF;
+            --accent-color: #36D1DC;
+            --text-primary: #333344;
+            --text-secondary: #666677;
+            --bg-gradient: linear-gradient(135deg, #f9f0ff 0%, #e6f7ff 100%);
+            --card-bg: rgba(255, 255, 255, 0.9);
+            --shadow-soft: 0 8px 32px rgba(0, 0, 0, 0.08);
+            --border-radius: 20px;
+            --transition: all 0.3s ease;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', 'PingFang SC', sans-serif; background: var(--bg-gradient); color: var(--text-primary); line-height: 1.6; min-height: 100vh; padding: 20px; background-attachment: fixed; }
+        .container { max-width: 800px; margin: 0 auto; padding: 20px; }
+        
+        .page-header { text-align: center; margin-bottom: 40px; padding-top: 20px; }
+        .back-link { display: inline-flex; align-items: center; color: var(--primary-color); text-decoration: none; font-weight: 600; margin-bottom: 30px; }
+        .back-link:hover { color: var(--accent-color); }
+        .page-title { font-size: 2.5rem; margin-bottom: 15px; background: linear-gradient(90deg, var(--primary-color), var(--secondary-color)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .page-subtitle { color: var(--text-secondary); font-size: 1.1rem; }
+        
+        .thoughts-content { background: var(--card-bg); backdrop-filter: blur(10px); border-radius: var(--border-radius); padding: 40px; box-shadow: var(--shadow-soft); border-left: 5px solid var(--accent-color); }
+        .thought-item { margin-bottom: 35px; }
+        .thought-item:last-child { margin-bottom: 0; }
+        .thought-date { font-size: 0.9rem; color: var(--primary-color); font-weight: 600; margin-bottom: 8px; }
+        .thought-text { color: var(--text-secondary); line-height: 1.8; font-size: 1.05rem; }
+        
+        .footer { text-align: center; padding: 40px 0 20px; color: var(--text-secondary); border-top: 1px solid rgba(0, 0, 0, 0.05); margin-top: 40px; }
+        .social-links { display: flex; justify-content: center; gap: 20px; margin-bottom: 20px; }
+        .social-link { width: 50px; height: 50px; border-radius: 50%; background: var(--card-bg); display: flex; align-items: center; justify-content: center; color: var(--text-primary); text-decoration: none; font-size: 1.4rem; box-shadow: var(--shadow-soft); transition: var(--transition); }
+        .social-link:hover { transform: translateY(-5px); color: var(--primary-color); }
+        
+        @media (max-width: 768px) {
+            .container { padding: 10px; }
+            .thoughts-content { padding: 25px 20px; }
+            .page-title { font-size: 2rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 页面头部 -->
+        <header class="page-header">
+            <a href="index.html" class="back-link">
+                <i class="fas fa-arrow-left"></i> 返回主页
+            </a>
+            <h1 class="page-title">主播碎碎念</h1>
+            <p class="page-subtitle">这里记录了我的直播感想、日常唠叨和想对大家说的心里话</p>
+        </header>
+
+        <main>
+            <!-- 碎碎念内容区域 -->
+            <div class="thoughts-content">
+                <article class="thought-item">
+                    <div class="thought-date">2023年10月27日 直播后</div>
+                    <div class="thought-text">
+                        <p>大家好！这里是轻描蛋写~ 今晚的“疯狂乱斗”实在太欢乐了，感谢各位蛋仔的参与和那些让人笑到肚子疼的弹幕！直播间不仅是游戏战场，更是大家的欢乐加油站。看到有小伙伴说看我的直播解压，这真的是我收到过最暖心的评价之一了。</p>
+                    </div>
+                </article>
+                
+                <article class="thought-item">
+                    <div class="thought-date">2023年10月20日 日常唠叨</div>
+                    <div class="thought-text">
+                        <p>最近在钻研一些新的“轻描蛋写”画脸图案，想设计一个既有代表性又可爱的系列。如果大家有什么喜欢的元素（比如小动物、表情或者特别的符号），欢迎随时通过QQ或抖音告诉我哦！你的创意很可能就会出现在下一次的直播中。</p>
+                        <p style="margin-top: 15px; font-style: italic; color: var(--primary-color);">—— 关于直播时间或内容的任何想法，也欢迎大家随时反馈。</p>
+                    </div>
+                </article>
+                
+                <article class="thought-item">
+                    <div class="thought-date">2023年10月15日 感想</div>
+                    <div class="thought-text">
+                        <p>做主播最开心的时刻，就是能创造一个让所有人都能暂时放下烦恼、开心大笑的空间。无论你是想学技术、看搞笑操作，还是单纯想找个人聊聊天，都欢迎常来坐坐！每一份关注和弹幕都是我更新的最大动力，感谢陪伴！</p>
+                    </div>
+                </article>
+                <!-- 您可以继续在这里添加更多的 .thought-item -->
+            </div>
+        </main>
+
+        <!-- 页脚与社交链接 (支付宝功能升级) -->
+        <footer class="footer">
+            <div class="social-links">
+                <!-- 抖音 -->
+                <a href="https://www.douyin.com/user/MS4wLjABAAAAoqyEw_zA8y_UllvbhZEvLBL8Sd02jRy4CopE958Z91RZtvfGHH1Pew3ry4ZPsstW" target="_blank" class="social-link" title="抖音">
+                    <i class="fab fa-tiktok"></i>
+                </a>
+                <!-- QQ (设备自适应逻辑) -->
+                <a href="#" id="qqLink" class="social-link" title="QQ">
+                    <i class="fab fa-qq"></i>
+                </a>
+                <!-- 邮箱 -->
+                <a href="mailto:1468119954@qq.com" class="social-link" title="发送邮件">
+                    <i class="fas fa-envelope"></i>
+                </a>
+                <!-- 支付宝 (只跳转，不显示二维码，因为页面中已有相关功能) -->
+                <a href="https://qr.alipay.com/fkx15284n672jmrrcwk7y27" id="alipayLink" class="social-link" title="支付宝">
+                    <i class="fab fa-alipay"></i>
+                </a>
+            </div>
+            <p>© <span id="currentYear"></span> 未说 | <a href="index.html" style="color: var(--secondary-color); text-decoration: none;">返回导航主页</a></p>
+            <p style="margin-top: 5px; font-size: 0.9em; opacity: 0.7;">直播状态：<span id="liveStatusText">检测中...</span></p>
+        </footer>
+    </div>
+
+    <script>
+        // 设置当前年份
+        document.getElementById('currentYear').textContent = new Date().getFullYear();
+        
+        // 智能设置页脚QQ链接 (与主页相同的逻辑)
+        function setupFooterQQLink() {
+            const qqLink = document.getElementById('qqLink');
+            if (!qqLink) return;
+            const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+            if (isMobile) {
+                // 移动端：尝试唤起QQ App，失败则跳转网页版
+                qqLink.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const startTime = Date.now();
+                    window.location.href = "mqqwpa://im/chat?chat_type=wpa&uin=1468119954&version=1&src_type=web";
+                    setTimeout(function() {
+                        if (Date.now() - startTime < 2000) {
+                            window.open('https://wpa.qq.com/msgrd?v=3&uin=1468119954&site=qq&menu=yes', '_blank');
+                        }
+                    }, 800);
+                });
+                qqLink.href = "mqqwpa://im/chat?chat_type=wpa&uin=1468119954&version=1&src_type=web";
+            } else {
+                // 桌面端：直接打开临时会话网页
+                qqLink.href = "https://wpa.qq.com/msgrd?v=3&uin=1468119954&site=qq&menu=yes";
+                qqLink.target = "_blank";
+            }
+        }
+        document.addEventListener('DOMContentLoaded', setupFooterQQLink);
+    </script>
+</body>
+</html>

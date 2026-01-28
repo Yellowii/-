@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>轻描蛋写预览网页</title>
+    <link rel="icon" type="image/x-icon" href="../favicon.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #FF6B8B;
+            --secondary-color: #6C63FF;
+            --accent-color: #36D1DC;
+            --text-primary: #333344;
+            --text-secondary: #666677;
+            --bg-gradient: linear-gradient(135deg, #f9f0ff 0%, #e6f7ff 100%);
+            --card-bg: rgba(255, 255, 255, 0.9);
+            --shadow-soft: 0 8px 32px rgba(0, 0, 0, 0.08);
+            --shadow-hover: 0 15px 40px rgba(255, 107, 139, 0.15);
+            --border-radius: 20px;
+            --transition: all 0.3s ease;
+        }
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+            background-color: #f0f0f0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            position: relative;
+            width: 1600px;
+            height: 900px;
+            margin: 0 auto 20px auto;
+            max-width: 100%;
+            overflow: hidden;
+            touch-action: none;
+        }
+        
+        #frameCanvas, #mainCanvas, #maskCanvas, #previewCanvas, #distortionCanvas {
+            width: 100%;
+            height: 100%;
+        }
+        
+        #frameCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 10;
+        }
+        
+        #mainCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+        
+        #maskCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 3;
+        }
+        
+        #previewCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 5;
+        }
+        
+        #distortionCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 5;
+        }
+        
+        .controls {
+            margin-top: 10px;
+            padding: 15px;
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 800px;
+            text-align: center;
+            box-sizing: border-box;
+        }
+        
+        .control-group {
+            margin: 8px 0;
+        }
+        
+        .button-group {
+            margin-top: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+        
+        .slider-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 10px 0;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .slider-label {
+            width: 100px;
+            text-align: right;
+            margin-right: 10px;
+            flex-shrink: 0;
+        }
+        
+        .slider-input {
+            width: 300px;
+            max-width: 100%;
+            margin: 0 10px;
+            flex: 1;
+            min-width: 150px;
+        }
+        
+        .slider-value {
+            width: 80px;
+            text-align: center;
+            padding: 5px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+        
+        button {
+            padding: 8px 16px;
+            margin: 0;
+            font-size: 14px;
+            cursor: pointer;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            white-space: nowrap;
+            flex: 1;
+            min-width: 120px;
+        }
+        
+        button:hover {
+            background-color: #45a049;
+        }
+        
+        .instructions {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #e7f3ff;
+            border-left: 6px solid #2196F3;
+            width: 100%;
+            max-width: 800px;
+            box-sizing: border-box;
+        }
+        
+        /* 移动端适配 */
+        @media screen and (max-width: 768px) {
+            body {
+                padding: 5px;
+            }
+            
+            .container {
+                width: 100%;
+                height: auto;
+                aspect-ratio: 16 / 9;
+                margin-bottom: 10px;
+            }
+            
+            .controls {
+                padding: 10px;
+                margin-top: 5px;
+            }
+            
+            .control-group {
+                margin: 5px 0;
+            }
+            
+            .button-group {
+                flex-direction: column;
+                gap: 8px;
+            }
+            
+            .slider-container {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 5px;
+                margin: 5px 0;
+            }
+            
+            .slider-label {
+                width: 100%;
+                text-align: left;
+                margin-right: 0;
+                font-size: 14px;
+            }
+            
+            .slider-input {
+                width: 100%;
+                margin: 0;
+            }
+            
+            .slider-value {
+                width: 100%;
+            }
+            
+            button {
+                width: 100%;
+                padding: 10px;
+                margin: 0;
+                min-width: auto;
+            }
+            
+            .instructions {
+                padding: 10px;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <canvas id="mainCanvas" width="1600" height="900"></canvas>
+        <canvas id="maskCanvas" width="1600" height="900"></canvas>
+        <canvas id="previewCanvas" width="1600" height="900"></canvas>
+        <canvas id="distortionCanvas" width="1600" height="900"></canvas>
+        <canvas id="frameCanvas" width="1600" height="900"></canvas>
+    </div>
+    
+    <div class="controls">
+        <div class="control-group">
+            <div class="slider-container">
+                <span class="slider-label">平移X轴:</span>
+                <input type="range" id="translateX" class="slider-input" min="-500" max="500" value="0">
+                <input type="number" id="translateXValue" class="slider-value" value="0" min="-500" max="500">
+            </div>
+        </div>
+        
+        <div class="control-group">
+            <div class="slider-container">
+                <span class="slider-label">平移Y轴:</span>
+                <input type="range" id="translateY" class="slider-input" min="-500" max="500" value="0">
+                <input type="number" id="translateYValue" class="slider-value" value="0" min="-500" max="500">
+            </div>
+        </div>
+        
+        <div class="control-group">
+            <div class="slider-container">
+                <span class="slider-label">缩放图片:</span>
+                <input type="range" id="scale" class="slider-input" min="0.1" max="3" step="0.01" value="1">
+                <input type="number" id="scaleValue" class="slider-value" value="1.00" min="0.1" max="3" step="0.01">
+            </div>
+        </div>
+        
+        <div class="control-group">
+            <div class="slider-container">
+                <span class="slider-label">旋转图片:</span>
+                <input type="range" id="rotate" class="slider-input" min="-180" max="180" value="0">
+                <input type="number" id="rotateValue" class="slider-value" value="0" min="-180" max="180">
+            </div>
+        </div>
+        
+        <div class="button-group">
+            <button id="loadImageButton">加载图片</button>
+            <input type="file" id="imageLoader" accept="image/*" style="display: none;">
+            <button id="exportButton">导出图片</button>
+            <button id="colorIndexButton">生成颜色索引</button>
+        </div>
+    </div>
+    
+    <div class="instructions">
+        <h3>使用说明</h3>
+        <ul>
+            <li>点击“加载图片”按钮选择要处理的图片</li>
+            <li>通过滑轨调整图片的平移、缩放和旋转</li>
+            <li><strong>移动端手势控制：</strong>单指拖动平移图片，双指换撑缩放图片</li>
+            <li>三个预览区域会实时显示变换效果：</li>
+            <ul>
+                <li>绘制区：位于图框中央大区域，显示原始变换效果</li>
+                <li>缩略区：左上方小区域，显示65x64像素化预览</li>
+                <li>畸变区：左下方区域，显示带有桶形畸变的效果（模拟球面贴图）</li>
+            </ul>
+            <li>点击“导出图片”保存当前绘制区的裁剪结果</li>
+            <li>点击“生成颜色索引”导出65x64像素的颜色索引文件</li>
+        </ul>
+    </div>
+
+    <script>
+        // 获取所有canvas元素
+        const mainCanvas = document.getElementById('mainCanvas');
+        const maskCanvas = document.getElementById('maskCanvas');
+        const previewCanvas = document.getElementById('previewCanvas');
+        const distortionCanvas = document.getElementById('distortionCanvas');
+        const frameCanvas = document.getElementById('frameCanvas');
+        
+        const mainCtx = mainCanvas.getContext('2d');
+        const maskCtx = maskCanvas.getContext('2d');
+        const previewCtx = previewCanvas.getContext('2d');
+        const distortionCtx = distortionCanvas.getContext('2d');
+        const frameCtx = frameCanvas.getContext('2d');
+        
+        // 定义三个区域的位置
+        const drawingArea = { 
+            x1: 764, y1: 262,  // 左上角
+            x2: 1339, y2: 780  // 右下角
+        };
+        
+        const thumbnailArea = { 
+            x1: 210, y1: 191, 
+            x2: 420, y2: 385 
+        };
+        
+        const distortionArea = { 
+            x1: 206, y1: 457, 
+            x2: 427, y2: 675 
+        };
+        
+        // 初始化变换参数
+        let transformParams = {
+            translateX: 0,
+            translateY: 0,
+            scale: 1,
+            rotate: 0,
+            image: null
+        };
+        
+        // 加载frame.png到frameCanvas
+        function loadFrame() {
+            const frameImg = new Image();
+            frameImg.src = 'frame.png';
+            frameImg.onload = function() {
+                frameCtx.clearRect(0, 0, frameCanvas.width, frameCanvas.height);
+                frameCtx.drawImage(frameImg, 0, 0);
+            };
+        }
+        
+        // 绘制遮盖层，使用与底色相同的颜色
+        function drawMask() {
+            // 设置遮盖层颜色（与背景颜色一致）
+            maskCtx.fillStyle = '#f0f0f0';
+            // 绘制左侧遮盖区域 (0,0) 到 (550,900)
+            maskCtx.fillRect(0, 0, 550, 900);
+        }
+        
+        // 图片加载事件
+        document.getElementById('loadImageButton').addEventListener('click', function() {
+            document.getElementById('imageLoader').click();
+        });
+        
+        document.getElementById('imageLoader').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const img = new Image();
+                    img.onload = function() {
+                        transformParams.image = img;
+                        redrawAll();
+                    };
+                    img.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+        
+        // 滑轨事件监听
+        document.getElementById('translateX').addEventListener('input', function() {
+            transformParams.translateX = parseInt(this.value);
+            document.getElementById('translateXValue').value = this.value;
+            redrawAll();
+        });
+        
+        // 输入框事件监听
+        document.getElementById('translateXValue').addEventListener('input', function() {
+            const value = parseInt(this.value);
+            if (!isNaN(value) && value >= -500 && value <= 500) {
+                transformParams.translateX = value;
+                document.getElementById('translateX').value = value;
+                redrawAll();
+            }
+        });
+        
+        document.getElementById('translateY').addEventListener('input', function() {
+            transformParams.translateY = parseInt(this.value);
+            document.getElementById('translateYValue').value = this.value;
+            redrawAll();
+        });
+        
+        document.getElementById('translateYValue').addEventListener('input', function() {
+            const value = parseInt(this.value);
+            if (!isNaN(value) && value >= -500 && value <= 500) {
+                transformParams.translateY = value;
+                document.getElementById('translateY').value = value;
+                redrawAll();
+            }
+        });
+        
+        document.getElementById('scale').addEventListener('input', function() {
+            transformParams.scale = parseFloat(this.value);
+            document.getElementById('scaleValue').value = this.value;
+            redrawAll();
+        });
+        
+        document.getElementById('scaleValue').addEventListener('input', function() {
+            const value = parseFloat(this.value);
+            if (!isNaN(value) && value >= 0.1 && value <= 3) {
+                transformParams.scale = value;
+                document.getElementById('scale').value = value;
+                redrawAll();
+            }
+        });
+        
+        document.getElementById('rotate').addEventListener('input', function() {
+            transformParams.rotate = parseInt(this.value);
+            document.getElementById('rotateValue').value = this.value;
+            redrawAll();
+        });
+        
+        document.getElementById('rotateValue').addEventListener('input', function() {
+            const value = parseInt(this.value);
+            if (!isNaN(value) && value >= -180 && value <= 180) {
+                transformParams.rotate = value;
+                document.getElementById('rotate').value = value;
+                redrawAll();
+            }
+        });
+        
+        // 绘制主区域
+        function drawMainArea() {
+            if (!transformParams.image) return;
+            
+            // 清除绘制区
+            mainCtx.clearRect(drawingArea.x1, drawingArea.y1, 
+                            drawingArea.x2 - drawingArea.x1, 
+                            drawingArea.y2 - drawingArea.y1);
+            
+            // 保存画布状态
+            mainCtx.save();
+            
+            // 移动到绘制区中心点
+            const centerX = drawingArea.x1 + (drawingArea.x2 - drawingArea.x1) / 2;
+            const centerY = drawingArea.y1 + (drawingArea.y2 - drawingArea.y1) / 2;
+            
+            mainCtx.translate(centerX + transformParams.translateX, centerY + transformParams.translateY);
+            mainCtx.rotate(transformParams.rotate * Math.PI / 180);
+            mainCtx.scale(transformParams.scale, transformParams.scale);
+            
+            // 绘制图片，以中心为原点
+            const imgWidth = transformParams.image.width;
+            const imgHeight = transformParams.image.height;
+            
+            mainCtx.drawImage(
+                transformParams.image, 
+                -imgWidth / 2, 
+                -imgHeight / 2,
+                imgWidth,
+                imgHeight
+            );
+            
+            // 恢复画布状态
+            mainCtx.restore();
+        }
+        
+        // 绘制缩略预览区（显示65x64像素化效果）
+        function drawThumbnailArea() {
+            if (!transformParams.image) return;
+            
+            // 清除缩略区
+            previewCtx.clearRect(thumbnailArea.x1, thumbnailArea.y1, 
+                               thumbnailArea.x2 - thumbnailArea.x1, 
+                               thumbnailArea.y2 - thumbnailArea.y1);
+            
+            // 定义导出区域的绝对位置（与导出功能一致）
+            const exportArea = {
+                x1: 780,
+                y1: 254,
+                x2: 1365,
+                y2: 833
+            };
+            
+            // 创建65x64的临时canvas用于像素化
+            const pixelCanvas = document.createElement('canvas');
+            const pixelCtx = pixelCanvas.getContext('2d');
+            pixelCanvas.width = 65;
+            pixelCanvas.height = 64;
+            
+            // 从mainCanvas裁剪导出区域并缩放到65x64
+            pixelCtx.drawImage(
+                mainCanvas,
+                exportArea.x1, exportArea.y1,
+                exportArea.x2 - exportArea.x1, exportArea.y2 - exportArea.y1,
+                0, 0, 65, 64
+            );
+            
+            // 禁用图像平滑，保持像素化效果
+            previewCtx.imageSmoothingEnabled = false;
+            
+            // 将像素化的图像放大到缩略区
+            const thumbnailWidth = thumbnailArea.x2 - thumbnailArea.x1;
+            const thumbnailHeight = thumbnailArea.y2 - thumbnailArea.y1;
+            
+            previewCtx.drawImage(
+                pixelCanvas,
+                0, 0, 65, 64,
+                thumbnailArea.x1, thumbnailArea.y1,
+                thumbnailWidth, thumbnailHeight
+            );
+            
+            // 恢复图像平滑设置
+            previewCtx.imageSmoothingEnabled = true;
+        }
+        
+        // 绘制畸变区（显示65x64像素化 + 桶形畸变效果）
+        function drawDistortionArea() {
+            if (!transformParams.image) return;
+            
+            // 清除畸变区
+            distortionCtx.clearRect(distortionArea.x1, distortionArea.y1, 
+                                  distortionArea.x2 - distortionArea.x1, 
+                                  distortionArea.y2 - distortionArea.y1);
+            
+            // 定义导出区域的绝对位置（与导出功能一致）
+            // 畸变区图像向右位移27像素，裁剪区域向左偏移
+            const exportArea = {
+                x1: 780 - 27,  // 向左偏移27像素，使图像相对向右
+                y1: 254,
+                x2: 1365 - 27,  // 向左偏移27像素
+                y2: 833
+            };
+            
+            // 创建65x64的临时canvas用于像素化
+            const pixelCanvas = document.createElement('canvas');
+            const pixelCtx = pixelCanvas.getContext('2d');
+            pixelCanvas.width = 65;
+            pixelCanvas.height = 64;
+            
+            // 从mainCanvas裁剪导出区域并缩放到65x64
+            pixelCtx.drawImage(
+                mainCanvas,
+                exportArea.x1, exportArea.y1,
+                exportArea.x2 - exportArea.x1, exportArea.y2 - exportArea.y1,
+                0, 0, 65, 64
+            );
+            
+            // 应用桶形畸变效果到畸变区
+            const distortionWidth = distortionArea.x2 - distortionArea.x1;
+            const distortionHeight = distortionArea.y2 - distortionArea.y1;
+            
+            // 创建缩放canvas用于应用畸变
+            const scaledCanvas = document.createElement('canvas');
+            const scaledCtx = scaledCanvas.getContext('2d');
+            scaledCanvas.width = distortionWidth;
+            scaledCanvas.height = distortionHeight;
+            
+            // 禁用图像平滑，保持像素化效果
+            scaledCtx.imageSmoothingEnabled = false;
+            
+            // 先缩放到目标尺寸
+            scaledCtx.drawImage(pixelCanvas, 0, 0, distortionWidth, distortionHeight);
+            
+            // 恢复图像平滑设置
+            scaledCtx.imageSmoothingEnabled = true;
+            
+            // 从缩放后的图像获取数据
+            const imageData = scaledCtx.getImageData(0, 0, distortionWidth, distortionHeight);
+            
+            // 对缩放后的图像应用桶形畸变，增大畸变系数使其向外膨胀
+            const distortedImageData = applyBarrelDistortion(imageData, 0.4);
+            
+            // 应用曝光/加深效果（上方轻微曝光，下方轻微加深）
+            applyExposureEffect(distortedImageData);
+            
+            // 将处理后的图像数据放回canvas
+            scaledCtx.putImageData(distortedImageData, 0, 0);
+            
+            // 将结果绘制到最终的canvas
+            distortionCtx.drawImage(scaledCanvas, distortionArea.x1, distortionArea.y1);
+        }
+        
+        // 应用桶形畸变算法
+        function applyBarrelDistortion(imageData, distortionFactor) {
+            const width = imageData.width;
+            const height = imageData.height;
+            const pixels = imageData.data;
+            const newImageData = new ImageData(width, height);
+            const newPixels = newImageData.data;
+            
+            const centerX = width / 2;
+            const centerY = height / 2;
+            const maxRadius = Math.sqrt(centerX * centerX + centerY * centerY);
+            
+            for (let y = 0; y < height; y++) {
+                for (let x = 0; x < width; x++) {
+                    // 计算当前像素相对于中心的归一化坐标
+                    const nx = (x - centerX) / centerX;
+                    const ny = (y - centerY) / centerY;
+                    
+                    // 计算距离中心的距离
+                    const r = Math.sqrt(nx * nx + ny * ny);
+                    
+                    // 应用桶形畸变公式（使边缘向外凸出）
+                    const factor = 1 + distortionFactor * r * r;
+                    const sourceX = Math.floor(centerX + (x - centerX) * factor);
+                    const sourceY = Math.floor(centerY + (y - centerY) * factor);
+                    
+                    // 检查源坐标是否在范围内
+                    if (sourceX >= 0 && sourceX < width && sourceY >= 0 && sourceY < height) {
+                        const sourceIdx = (sourceY * width + sourceX) * 4;
+                        const targetIdx = (y * width + x) * 4;
+                        
+                        // 复制RGBA值
+                        newPixels[targetIdx] = pixels[sourceIdx];       // R
+                        newPixels[targetIdx + 1] = pixels[sourceIdx + 1]; // G
+                        newPixels[targetIdx + 2] = pixels[sourceIdx + 2]; // B
+                        newPixels[targetIdx + 3] = pixels[sourceIdx + 3]; // A
+                    } else {
+                        // 如果源坐标超出范围，则设置为透明
+                        const targetIdx = (y * width + x) * 4;
+                        newPixels[targetIdx] = 0;
+                        newPixels[targetIdx + 1] = 0;
+                        newPixels[targetIdx + 2] = 0;
+                        newPixels[targetIdx + 3] = 0;
+                    }
+                }
+            }
+            
+            return newImageData;
+        }
+        
+        // 应用曝光/加深效果
+        function applyExposureEffect(imageData) {
+            const pixels = imageData.data;
+            const width = imageData.width;
+            const height = imageData.height;
+            
+            for (let y = 0; y < height; y++) {
+                for (let x = 0; x < width; x++) {
+                    const idx = (y * width + x) * 4;
+                    
+                    let r = pixels[idx];
+                    let g = pixels[idx + 1];
+                    let b = pixels[idx + 2];
+                    
+                    // 计算垂直位置的归一化值（0-1），顶部接近0，底部接近1
+                    const normalizedY = y / height;
+                    
+                    // 根据垂直位置计算曝光/加深因子（提高整体曝光）
+                    let exposureFactor = 1.0;
+                    if (normalizedY < 0.5) {
+                        // 上半部分曝光，增强效果
+                        exposureFactor = 1.2 + (0.5 - normalizedY) * 0.8; // 最多增加100%亮度
+                    } else {
+                        // 下半部分轻微加深
+                        exposureFactor = 1.2 - (normalizedY - 0.5) * 0.4; // 最少减少20%亮度
+                    }
+                    
+                    // 应用曝光效果
+                    r = r * exposureFactor;
+                    g = g * exposureFactor;
+                    b = b * exposureFactor;
+                    
+                    // 提高饱和度：计算平均值，然后使颜色偏离平均值更多
+                    const avg = (r + g + b) / 3;
+                    const saturationBoost = 1.4; // 饱和度增强系数
+                    
+                    r = avg + (r - avg) * saturationBoost;
+                    g = avg + (g - avg) * saturationBoost;
+                    b = avg + (b - avg) * saturationBoost;
+                    
+                    // 确保值在有效范围内
+                    pixels[idx] = Math.min(255, Math.max(0, r));
+                    pixels[idx + 1] = Math.min(255, Math.max(0, g));
+                    pixels[idx + 2] = Math.min(255, Math.max(0, b));
+                }
+            }
+        }
+        
+        // 重绘所有区域
+        function redrawAll() {
+            if (transformParams.image) {
+                drawMainArea();
+                drawThumbnailArea();
+                drawDistortionArea();
+            }
+        }
+        
+        // 导出图片功能
+        document.getElementById('exportButton').addEventListener('click', function() {
+            if (!transformParams.image) {
+                alert('请先加载图片！');
+                return;
+            }
+            
+            // 定义导出区域的绝对位置
+            const exportArea = {
+                x1: 780,
+                y1: 266,
+                x2: 1365,
+                y2: 842
+            };
+            
+            // 创建一个新的canvas用于导出
+            const exportCanvas = document.createElement('canvas');
+            const exportCtx = exportCanvas.getContext('2d');
+            
+            // 设置导出canvas的尺寸
+            exportCanvas.width = exportArea.x2 - exportArea.x1;
+            exportCanvas.height = exportArea.y2 - exportArea.y1;
+            
+            // 填充白色背景
+            exportCtx.fillStyle = '#FFFFFF';
+            exportCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+            
+            // 从mainCanvas裁剪指定区域
+            exportCtx.drawImage(
+                mainCanvas,
+                exportArea.x1, exportArea.y1, exportCanvas.width, exportCanvas.height,
+                0, 0, exportCanvas.width, exportCanvas.height
+            );
+            
+            // 导出为图片文件
+            const link = document.createElement('a');
+            link.download = 'exportedImage.png';
+            link.href = exportCanvas.toDataURL('image/png');
+            link.click();
+        });
+        
+        // 生成颜色索引功能
+        document.getElementById('colorIndexButton').addEventListener('click', function() {
+            if (!transformParams.image) {
+                alert('请先加载图片！');
+                return;
+            }
+            
+            // 提示用户输入颜色数量
+            const colorCount = prompt('请输入需要聚类的颜色数量：', '30');
+            if (!colorCount || isNaN(colorCount) || colorCount < 1) {
+                alert('请输入有效的颜色数量！');
+                return;
+            }
+            
+            generateColorIndex(parseInt(colorCount));
+        });
+        
+        // 颜色索引生成函数
+        function generateColorIndex(colorCount) {
+            // 创建65x64的临时canvas
+            const tempCanvas = document.createElement('canvas');
+            const tempCtx = tempCanvas.getContext('2d');
+            tempCanvas.width = 65;
+            tempCanvas.height = 64;
+                    
+            // 定义导出区域的绝对位置
+            const exportArea = {
+                x1: 780,
+                y1: 254,
+                x2: 1365,
+                y2: 833
+            };
+                    
+            // 从mainCanvas裁剪指定区域并缩放到65x64
+            tempCtx.drawImage(
+                mainCanvas,
+                exportArea.x1, exportArea.y1, 
+                exportArea.x2 - exportArea.x1, exportArea.y2 - exportArea.y1,
+                0, 0, 65, 64
+            );
+                    
+            // 获取像素数据
+            const imageData = tempCtx.getImageData(0, 0, 65, 64);
+            const pixels = [];
+            const validIndices = []; // 记录有效像素的索引
+                    
+            // 先获取mainCanvas在导出区域的图像数据，用于判断是否为空白背景
+            const mainImageData = mainCtx.getImageData(
+                exportArea.x1, exportArea.y1,
+                exportArea.x2 - exportArea.x1, exportArea.y2 - exportArea.y1
+            );
+            
+            // 只收集非透明的像素（包括图片原有的白色）
+            for (let i = 0; i < imageData.data.length; i += 4) {
+                const r = imageData.data[i];
+                const g = imageData.data[i + 1];
+                const b = imageData.data[i + 2];
+                const a = imageData.data[i + 3];
+                
+                // 计算在原始mainCanvas中的对应位置
+                const pixelIndex = i / 4;
+                const x = pixelIndex % 65;
+                const y = Math.floor(pixelIndex / 65);
+                const scaleX = (exportArea.x2 - exportArea.x1) / 65;
+                const scaleY = (exportArea.y2 - exportArea.y1) / 64;
+                const sourceX = Math.floor(x * scaleX);
+                const sourceY = Math.floor(y * scaleY);
+                const sourceIndex = (sourceY * (exportArea.x2 - exportArea.x1) + sourceX) * 4;
+                
+                // 检查原始位置是否有内容（非透明）
+                const sourceAlpha = mainImageData.data[sourceIndex + 3];
+                        
+                // 只要原始位置有内容（非透明），就包含这个像素
+                if (sourceAlpha > 0) {
+                    pixels.push([r, g, b]);
+                    validIndices.push(pixelIndex + 1); // 像素索引从1开始
+                }
+            }
+                    
+            // 如果没有有效像素，提示用户
+            if (pixels.length === 0) {
+                alert('图片区域为空，无法生成颜色索引！');
+                return;
+            }
+                    
+            // 使用K-means聚类（简化版）
+            const clusters = kMeansClustering(pixels, Math.min(colorCount, pixels.length));
+                    
+            // 生成颜色索引映射
+            const colorIndexMap = {};
+                    
+            clusters.labels.forEach((label, index) => {
+                const color = rgbToHex(clusters.centers[label]);
+                if (!colorIndexMap[color]) {
+                    colorIndexMap[color] = [];
+                }
+                colorIndexMap[color].push(validIndices[index]);
+            });
+                    
+            // 生成输出文本
+            let output = '';
+            for (const color in colorIndexMap) {
+                output += `${color}:${colorIndexMap[color].join(',')}\n`;
+            }
+                    
+            // 下载结果
+            const blob = new Blob([output], { type: 'text/plain' });
+            const link = document.createElement('a');
+            link.download = 'color_index.txt';
+            link.href = URL.createObjectURL(blob);
+            link.click();
+                    
+            alert(`颜色索引生成完成！共处理 ${pixels.length} 个有效像素点（总计 ${65*64} 个像素点）`);
+        }
+        
+        // RGB转16进制
+        function rgbToHex(rgb) {
+            const r = Math.round(rgb[0]).toString(16).padStart(2, '0');
+            const g = Math.round(rgb[1]).toString(16).padStart(2, '0');
+            const b = Math.round(rgb[2]).toString(16).padStart(2, '0');
+            return (r + g + b).toUpperCase();
+        }
+        
+        // 简化的K-means聚类算法
+        function kMeansClustering(pixels, k, maxIterations = 50) {
+            // 随机初始化中心点
+            const centers = [];
+            for (let i = 0; i < k; i++) {
+                const randomIndex = Math.floor(Math.random() * pixels.length);
+                centers.push([...pixels[randomIndex]]);
+            }
+            
+            let labels = new Array(pixels.length);
+            
+            for (let iter = 0; iter < maxIterations; iter++) {
+                // 分配每个像素到最近的中心点
+                for (let i = 0; i < pixels.length; i++) {
+                    let minDist = Infinity;
+                    let minIndex = 0;
+                    
+                    for (let j = 0; j < k; j++) {
+                        const dist = euclideanDistance(pixels[i], centers[j]);
+                        if (dist < minDist) {
+                            minDist = dist;
+                            minIndex = j;
+                        }
+                    }
+                    
+                    labels[i] = minIndex;
+                }
+                
+                // 更新中心点
+                const newCenters = Array(k).fill(null).map(() => [0, 0, 0]);
+                const counts = new Array(k).fill(0);
+                
+                for (let i = 0; i < pixels.length; i++) {
+                    const label = labels[i];
+                    newCenters[label][0] += pixels[i][0];
+                    newCenters[label][1] += pixels[i][1];
+                    newCenters[label][2] += pixels[i][2];
+                    counts[label]++;
+                }
+                
+                for (let j = 0; j < k; j++) {
+                    if (counts[j] > 0) {
+                        centers[j][0] = newCenters[j][0] / counts[j];
+                        centers[j][1] = newCenters[j][1] / counts[j];
+                        centers[j][2] = newCenters[j][2] / counts[j];
+                    }
+                }
+            }
+            
+            return { centers, labels };
+        }
+        
+        // 欧几里得距离
+        function euclideanDistance(p1, p2) {
+            return Math.sqrt(
+                Math.pow(p1[0] - p2[0], 2) +
+                Math.pow(p1[1] - p2[1], 2) +
+                Math.pow(p1[2] - p2[2], 2)
+            );
+        }
+        
+        // 触摸手势控制
+        let touchState = {
+            startX: 0,
+            startY: 0,
+            startDistance: 0,
+            startTranslateX: 0,
+            startTranslateY: 0,
+            startScale: 1,
+            isTouching: false,
+            isTwoFingers: false
+        };
+        
+        // 计算两点之间的距离
+        function getTouchDistance(touch1, touch2) {
+            const dx = touch2.clientX - touch1.clientX;
+            const dy = touch2.clientY - touch1.clientY;
+            return Math.sqrt(dx * dx + dy * dy);
+        }
+        
+        // 触摸开始
+        mainCanvas.addEventListener('touchstart', function(e) {
+            e.preventDefault();
+            if (!transformParams.image) return;
+            
+            touchState.isTouching = true;
+            
+            if (e.touches.length === 1) {
+                // 单指平移
+                touchState.isTwoFingers = false;
+                touchState.startX = e.touches[0].clientX;
+                touchState.startY = e.touches[0].clientY;
+                touchState.startTranslateX = transformParams.translateX;
+                touchState.startTranslateY = transformParams.translateY;
+            } else if (e.touches.length === 2) {
+                // 双指缩放
+                touchState.isTwoFingers = true;
+                touchState.startDistance = getTouchDistance(e.touches[0], e.touches[1]);
+                touchState.startScale = transformParams.scale;
+            }
+        });
+        
+        // 触摸移动
+        mainCanvas.addEventListener('touchmove', function(e) {
+            e.preventDefault();
+            if (!touchState.isTouching || !transformParams.image) return;
+            
+            if (e.touches.length === 1 && !touchState.isTwoFingers) {
+                // 单指平移
+                const deltaX = e.touches[0].clientX - touchState.startX;
+                const deltaY = e.touches[0].clientY - touchState.startY;
+                
+                // 根据canvas缩放比例调整移动灵敏度
+                const containerWidth = mainCanvas.parentElement.offsetWidth;
+                const scaleFactor = 1600 / containerWidth;
+                
+                transformParams.translateX = Math.max(-500, Math.min(500, 
+                    touchState.startTranslateX + deltaX * scaleFactor));
+                transformParams.translateY = Math.max(-500, Math.min(500, 
+                    touchState.startTranslateY + deltaY * scaleFactor));
+                
+                // 更新滑条和输入框
+                document.getElementById('translateX').value = transformParams.translateX;
+                document.getElementById('translateXValue').value = transformParams.translateX;
+                document.getElementById('translateY').value = transformParams.translateY;
+                document.getElementById('translateYValue').value = transformParams.translateY;
+                
+                redrawAll();
+            } else if (e.touches.length === 2 && touchState.isTwoFingers) {
+                // 双指缩放
+                const currentDistance = getTouchDistance(e.touches[0], e.touches[1]);
+                const scaleChange = currentDistance / touchState.startDistance;
+                
+                transformParams.scale = Math.max(0.1, Math.min(3, 
+                    touchState.startScale * scaleChange));
+                
+                // 更新滑条和输入框
+                document.getElementById('scale').value = transformParams.scale;
+                document.getElementById('scaleValue').value = transformParams.scale.toFixed(2);
+                
+                redrawAll();
+            }
+        });
+        
+        // 触摸结束
+        mainCanvas.addEventListener('touchend', function(e) {
+            if (e.touches.length === 0) {
+                touchState.isTouching = false;
+                touchState.isTwoFingers = false;
+            } else if (e.touches.length === 1 && touchState.isTwoFingers) {
+                // 从双指变为单指，重新初始化单指状态
+                touchState.isTwoFingers = false;
+                touchState.startX = e.touches[0].clientX;
+                touchState.startY = e.touches[0].clientY;
+                touchState.startTranslateX = transformParams.translateX;
+                touchState.startTranslateY = transformParams.translateY;
+            }
+        });
+        
+        mainCanvas.addEventListener('touchcancel', function(e) {
+            touchState.isTouching = false;
+            touchState.isTwoFingers = false;
+        });
+        
+        // 页面加载完成后初始化
+        window.onload = function() {
+            loadFrame();
+            drawMask();
+        };
+    </script>
+    <!-- 引入共享页脚组件 -->
+    <script src="../js/footer.js"></script>
+</body>
+</html>
